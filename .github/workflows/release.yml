@@ -1,0 +1,28 @@
+name: Build Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Compile cprot-verify.exe
+        run: |
+          cl /std:c++17 /O2 /EHsc /MT main.cpp /Fe:cprot-verify.exe
+          Compress-Archive -Path cprot-verify.exe,README.md,LICENSE -DestinationPath cprot-verify-v1.0.0-win64.zip
+      - name: Upload to Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload ${{ github.ref_name }} cprot-verify.exe cprot-verify-v1.0.0-win64.zip --clobber
